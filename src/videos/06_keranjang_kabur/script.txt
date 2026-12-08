@@ -1,0 +1,9 @@
+[hook] Keranjang belanja ini menolak dibawa ke kasir — ia selalu kembali ke rak yang sama.
+[tokoh] Setiap pagi, Goldman membuka tokonya jam delapan. Keranjang-keranjang berbaris rapi di depan pintu.
+[korban1] Woman mendorong keranjang ke kasir — tapi di tengah jalan, keranjang itu berbelok sendiri kembali ke rak roti.
+[korban2] Kid mencoba mendorongnya dua kali — dua kali keranjang itu kabur lagi ke rak yang sama.
+[bukti] Goldman memeriksa roda keranjang itu: tidak macet, tidak miring, lantainya rata. Tidak ada yang aneh.
+[selidik] Goldman mengintai dari balik rak, menunggu siapa yang menarik keranjang itu kembali.
+[temu] Tepat jam dua belas, keranjang itu bergerak sendiri — dan berhenti tepat di depan rak roti.
+[penjelasan] Ternyata lantai toko miring sedikit ke arah rak roti — dan roda keranjang itu paling licin di toko. Keranjangnya tidak kabur, ia menggelinding.
+[end] Besoknya, keranjang itu kabur lagi — dan kali ini Goldman, woman, dan kid mengikutinya sambil tertawa.
