@@ -242,20 +242,20 @@ export function drawSidewalk(base = '#b9b3a8') {   // v18: 2x2 paving slabs, eac
 export function drawBurlap() { const [c, g] = mk(128, 128), rnd = R(4); g.fillStyle = '#d6b98a'; g.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 128; i += 4) { g.fillStyle = 'rgba(90,60,30,.16)'; g.fillRect(i, 0, 1.6, 128); g.fillRect(0, i, 128, 1.6); } speck(g, 128, 128, 300, 0.2, rnd, 2);
   g.fillStyle = 'rgba(90,40,30,.75)'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.fillText('FLOUR', 64, 66); g.font = `900 14px ${FONT}`; g.fillText('50 LBS', 64, 88); return tex(c); }
-export function drawCanLabel() { // light label art; multiplied by per-instance tint
-  const [c, g] = mk(256, 128), rnd = R(8); g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 256, 128);
+export function drawCanLabel(word = 'PEAS') { // label kaleng: kata yang sama di kedua sisi (v3 — dulu 1 tekstur acak dipakai SEMUA kaleng, jadi semua terbaca PEAS)
+  const [c, g] = mk(256, 128); g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 256, 128);
   g.fillStyle = '#c8c2b4'; g.fillRect(0, 0, 256, 14); g.fillRect(0, 114, 256, 14); g.fillStyle = INK; g.fillRect(0, 14, 256, 3); g.fillRect(0, 111, 256, 3);
   g.fillStyle = '#b8b0a0'; g.fillRect(0, 0, 256, 3);
   for (let i = 0; i < 2; i++) { const cx = 32 + i * 128; g.beginPath(); g.ellipse(cx, 64, 40, 34, 0, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
-    g.fillStyle = '#9a1f12'; g.font = `900 26px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['PEAS', 'SOUP', 'BEAN', 'PEAR'][Math.floor(rnd() * 4)], cx, 66); }
+    g.fillStyle = '#9a1f12'; g.font = `900 26px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, cx, 66); }
   g.fillStyle = 'rgba(36,23,38,.55)'; for (let i = 0; i < 6; i++) g.fillRect(70 + (i % 3) * 8 + Math.floor(i / 3) * 128 - 70 * 0, 28, 0, 0);
   return tex(c);
 }
-export function drawBoxLabel() {
-  const [c, g] = mk(128, 192), rnd = R(2); g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 128, 192); g.fillStyle = '#d9d2c0'; g.fillRect(0, 0, 128, 40); g.fillRect(0, 168, 128, 24);
+export function drawBoxLabel(word = 'OATS') { // label kotak (v3 — dulu 1 tekstur acak dipakai SEMUA kotak, jadi semua terbaca OATS)
+  const [c, g] = mk(128, 192); g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 128, 192); g.fillStyle = '#d9d2c0'; g.fillRect(0, 0, 128, 40); g.fillRect(0, 168, 128, 24);
   g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(4, 4, 120, 184);
   g.beginPath(); g.arc(64, 98, 34, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 5; g.stroke(); g.fillStyle = '#b2391f'; g.font = `900 38px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 64, 100);
-  g.fillStyle = INK; g.font = `900 22px ${FONT}`; g.fillText(['OATS', 'SOAP', 'RICE', 'TEA'][Math.floor(rnd() * 4)], 64, 22); g.fillRect(24, 148, 80, 6); g.fillRect(36, 160, 56, 5);
+  g.fillStyle = INK; g.font = `900 22px ${FONT}`; g.fillText(word, 64, 22); g.fillRect(24, 148, 80, 6); g.fillRect(36, 160, 56, 5);
   return tex(c);
 }
 export function drawCrate() { const t = drawWood('#c79a5c', {planks: 3, seed: 14}); return t; }
@@ -271,6 +271,22 @@ export function drawPlaque(lines: [string, number, string?][], o: {w?: number; h
   if (o.rivets) { g.fillStyle = o.border ?? INK; for (const [x, y] of [[bw * 2.2, bw * 2.2], [w - bw * 2.2, bw * 2.2], [bw * 2.2, h - bw * 2.2], [w - bw * 2.2, h - bw * 2.2]]) { g.beginPath(); g.arc(x, y, bw * 0.4, 0, 7); g.fill(); } }
   const tot = lines.reduce((a, l) => a + l[1], 0); let y = h * 0.08; const H = h * 0.84; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [t, wt, col] of lines) { const lh = (H * wt) / tot; let fs = lh * 0.86; g.font = `900 ${fs}px ${FONT}`; while (g.measureText(t).width > w * 0.82 && fs > 6) { fs *= 0.95; g.font = `900 ${fs}px ${FONT}`; } g.fillStyle = col ?? INK; g.fillText(t, w / 2, y + lh / 2 + 2); y += lh; }
+  return tex(c);
+}
+export function drawDoormat() { // keset TANPA teks (v3.2, cacat 4): "WELCOME"
+  // hanya terbaca benar dari satu sisi — dari jalan terbaca "EMOCLEW".
+  // Pola simetris 180° (border ganda + belah ketupat + bintang) terlihat
+  // sama dari dalam toko maupun dari trotoar, jadi tidak ada teks terbalik.
+  const [c, g] = mk(512, 256);
+  g.fillStyle = '#7a2a22'; g.fillRect(0, 0, 512, 256);
+  g.lineWidth = 14; g.strokeStyle = '#f2e3c0'; g.strokeRect(14, 14, 484, 228);
+  g.lineWidth = 5; g.strokeRect(34, 34, 444, 188);
+  g.fillStyle = '#f2e3c0';
+  g.beginPath(); g.moveTo(256, 58); g.lineTo(322, 128); g.lineTo(256, 198); g.lineTo(190, 128); g.closePath(); g.fill();
+  g.fillStyle = '#7a2a22';
+  g.beginPath(); g.moveTo(256, 88); g.lineTo(292, 128); g.lineTo(256, 168); g.lineTo(220, 128); g.closePath(); g.fill();
+  g.fillStyle = '#f2e3c0'; g.font = `900 44px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 256, 130);
+  for (const x of [96, 416]) { g.fillStyle = '#f2e3c0'; g.beginPath(); g.moveTo(x, 104); g.lineTo(x + 24, 128); g.lineTo(x, 152); g.lineTo(x - 24, 128); g.closePath(); g.fill(); }
   return tex(c);
 }
 export function drawChalk() { const [c, g] = mk(512, 384), rnd = R(6); g.fillStyle = '#2d4036'; g.fillRect(0, 0, 512, 384); speck(g, 512, 384, 900, 0.1, rnd, 5, '255,255,255');
