@@ -4,7 +4,7 @@ import React, {useMemo} from 'react';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {LOOK_RAMP as ramp, lookToon, LOOK_PREM, X} from '../../look/look';
-import {drawSign, drawTiles, drawWallpaper, drawWire, drawAwning, drawValance, drawCalendar, drawCoin, drawBulb, drawWood, drawBrick, drawMatcap, drawTin, drawAsphalt, drawSidewalk, drawBurlap, drawCanLabel, drawBoxLabel, drawPrices, drawPlaque, drawChalk, drawDay, drawDisplay, drawInterior, drawSkyBack, drawPegboard, drawRegister, drawTag, drawDial, drawClock, drawBarrelEnd} from '../../look/draw';
+import {drawSign, drawTiles, drawWallpaper, drawWire, drawAwning, drawValance, drawCalendar, drawCoin, drawBulb, drawWood, drawBrick, drawMatcap, drawTin, drawAsphalt, drawSidewalk, drawBurlap, drawCanLabel, drawBoxLabel, drawPrices, drawPlaque, drawChalk, drawDay, drawDisplay, drawDoormat, drawInterior, drawSkyBack, drawPegboard, drawRegister, drawTag, drawDial, drawClock, drawBarrelEnd} from '../../look/draw';
 import {shotAt, ease, pop, V, type V3} from '../../core/clock';
 import {CART_K} from '../../chars/charparts';
 /** shopping cart pose */
@@ -99,7 +99,7 @@ const useMats = () => useMemo(() => {
     chalk: toon({map: drawChalk()}),
     open: plq([['OPEN', 1, '#f6e7b4']], {w: 256, h: 128, bg: '#b2391f', border: '#f6e7b4'}),
     help: toon({map: drawPlaque([['HELP WANTED', 1, '#b2391f'], ['CART PUSHERS', 1, '#b2391f'], ['APPLY WITHIN', 0.6, '#241726']], {w: 1024, h: 512, bg: '#f2e3c0', border: '#b2391f', inner: '#241726'})}),
-    doormat: plq([['WELCOME', 1, '#f2e3c0']], {w: 512, h: 256, bg: '#7a2a22', border: '#f2e3c0'}),
+    doormat: toon({map: drawDoormat(), emissive: '#3a2410'}), // v3.2: pola tanpa teks — "WELCOME" terbalik dari jalan
     ad: [
       plq([['COFFEE', 2, '#f6e7b4'], ['FRESH ROASTED  25¢ LB', 0.8, '#f6e7b4']], {w: 1024, h: 384, bg: '#b2391f', border: '#f6e7b4', rivets: true}),
       plq([['FRESH BREAD', 1.6, '#b2391f'], ['BAKED DAILY', 1, '#241726']], {w: 1024, h: 384, bg: '#f2e3c0', border: '#b2391f', inner: '#b2391f'}),
@@ -113,7 +113,12 @@ const useMats = () => useMemo(() => {
     sky: new THREE.MeshBasicMaterial({map: drawSkyBack(), fog: false}),
     peg: toon({map: drawPegboard()}), dial: toon({map: drawDial()}), clock: toon({map: drawClock()}), regKeys: toon({map: drawRegister()}), regTag: new THREE.MeshBasicMaterial({map: drawTag()}),
     barrel: toon({map: drawBarrelEnd()}), burlap: toon({map: drawBurlap()}),
-    canLab: toon({map: drawCanLabel()}), boxLab: toon({map: drawBoxLabel()}), plain: toon({color: '#fff'}), prices: toon({map: prices, transparent: true, alphaTest: 0.5}),
+    // v3: 4 label kaleng + 4 label kotak (dulu 1 tekstur dipakai SEMUA
+    // instance, jadi rak penuh "PEAS"/"OATS" yang sama persis). Products
+    // membagi instance ke 4 material ini secara round-robin.
+    canLab: ['PEAS', 'SOUP', 'BEAN', 'PEAR'].map((w) => toon({map: drawCanLabel(w)})),
+    boxLab: ['OATS', 'SOAP', 'RICE', 'TEA'].map((w) => toon({map: drawBoxLabel(w)})),
+    plain: toon({color: '#fff'}), prices: toon({map: prices, transparent: true, alphaTest: 0.5}),
     apple: toon({color: '#d83a2a'}), orange: toon({color: '#f2992a'}), cabbage: toon({color: '#7aa04a'}), bread: toon({color: '#d9a04a'}), bottle: toon({color: '#5b9aa0'}), paint: toon({color: '#2f6f73'}),
     weed: new THREE.MeshToonMaterial({gradientMap: ramp, color: '#a8783a', wireframe: true}), weedS: toon({color: '#8a5a28'}),
     coin: new THREE.MeshBasicMaterial({map: drawCoin(), transparent: true, alphaTest: 0.5}),
@@ -154,12 +159,16 @@ const Products: React.FC<{m: Mats}> = ({m}) => {
       const put = (b: string, u: number, y: number, su: number, sy: number, sv: number, c: string) => B[b].push({p: wpos(r, u, 0.14 - sv / 2 - 0.012, y), s: wsz(r, su, sy, sv), c});
       for (let l = 0; l < r.levels; l++) {
         const yb = r.yb + l * r.pitch; let u = r.u0 + 0.03; const end = r.u0 + r.len - 0.05;
-        const pool = l === 0 && r.yb < 0.5 ? ['sack', 'crate', 'sack', 'crate', 'box', 'can'] : l === r.levels - 1 ? ['box', 'box', 'loaf', 'jar', 'can', 'bottle'] : ['can', 'can', 'box', 'jar', 'bottle', 'bigtin', 'box'];
+        // v3: kotak dikurangi (dulu 2/6-2/7 isi rak = deretan kotak tinggi
+        // yang terbaca "punggung buku"); kaleng/toples/botol (bulat = barang
+        // dagangan) lebih banyak. Kotak yang tersisa lebih LEBAR (0.14-0.2)
+        // agar terbaca kotak produk, bukan buku.
+        const pool = l === 0 && r.yb < 0.5 ? ['sack', 'crate', 'sack', 'crate', 'box', 'can'] : l === r.levels - 1 ? ['box', 'loaf', 'jar', 'can', 'bottle', 'loaf'] : ['can', 'can', 'box', 'jar', 'bottle', 'bigtin', 'can'];
         while (u < end - 0.1) {
           const t = pk(pool); let adv = 0.2;
           if (t === 'can' || t === 'bigtin') { const big = t === 'bigtin', d = big ? 0.17 : 0.075 + rnd() * 0.03, h = big ? 0.2 : 0.11 + rnd() * 0.04, n = big ? 2 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 4), st = Math.min(3, Math.floor(0.39 / h)), c = pk(CANS), stacks = big ? 1 + Math.floor(rnd() * 2) : Math.max(1, st - Math.floor(rnd() * 2));
             for (let i = 0; i < n; i++) for (let s = 0; s < stacks; s++) put('can', u + d / 2 + i * (d + 0.004), yb + h / 2 + s * h, d, h, d, i % 3 === 2 && rnd() < 0.5 ? pk(CANS) : c); adv = n * (d + 0.004) + 0.03; }
-          else if (t === 'box') { const n = 2 + Math.floor(rnd() * 3), w = 0.1 + rnd() * 0.05, h = 0.2 + rnd() * 0.17, dp = 0.08 + rnd() * 0.07, c = pk(BOXC); for (let i = 0; i < n; i++) put('box', u + w / 2 + i * (w + 0.006), yb + h / 2, w, h, dp, i % 2 ? pk(BOXC) : c); adv = n * (w + 0.006) + 0.03; }
+          else if (t === 'box') { const n = 2 + Math.floor(rnd() * 3), w = 0.14 + rnd() * 0.06, h = 0.2 + rnd() * 0.12, dp = 0.08 + rnd() * 0.07, c = pk(BOXC); for (let i = 0; i < n; i++) put('box', u + w / 2 + i * (w + 0.006), yb + h / 2, w, h, dp, i % 2 ? pk(BOXC) : c); adv = n * (w + 0.006) + 0.03; }
           else if (t === 'jar') { const n = 2 + Math.floor(rnd() * 2), c = pk(JARC); for (let i = 0; i < n; i++) { const x = u + 0.06 + i * 0.125; put('jarB', x, yb + 0.075, 0.1, 0.15, 0.1, c); put('jarL', x, yb + 0.16, 0.105, 0.03, 0.105, i % 2 ? '#c9d1da' : '#b2391f'); } adv = n * 0.125 + 0.04; }
           else if (t === 'bottle') { const n = 3 + Math.floor(rnd() * 3), c = pk(BOTC); for (let i = 0; i < n; i++) { const x = u + 0.04 + i * 0.085; put('botB', x, yb + 0.08, 0.065, 0.16, 0.065, c); put('botN', x, yb + 0.2, 0.03, 0.08, 0.03, c); } adv = n * 0.085 + 0.04; }
           else if (t === 'sack') { const w = 0.3 + rnd() * 0.08, h = 0.28 + rnd() * 0.1; put('sack', u + w / 2, yb + h / 2, w, h, 0.26, pk(['#ffffff', '#f2e3c0', '#e9d0a8', '#ffffff'])); adv = w + 0.04; }
@@ -173,8 +182,13 @@ const Products: React.FC<{m: Mats}> = ({m}) => {
       // overstock boxes on top of the shelving (aisle runs)
       if (r.top) for (let u = r.u0 + 0.1; u < r.u0 + r.len - 0.3;) { const w = 0.25 + rnd() * 0.3, h = 0.14 + rnd() * 0.14; if (rnd() < 0.55) B.card.push({p: wpos(r, u + w / 2, -0.04, r.yb + r.levels * r.pitch + 0.1 + h / 2), s: wsz(r, w, h, 0.22), c: pk(['#c9a068', '#b8864e', '#d8b078', '#a8683a'])}); u += w + 0.08 + rnd() * 0.3; }
     }
+    // v3: kaleng/kotak dibagi ke 4 label (round-robin sepanjang rak) agar
+    // isi rak bervariasi, bukan copy-paste satu label yang sama
+    const split4 = (arr: It[]) => { const g: It[][] = [[], [], [], []]; arr.forEach((it, i) => g[i % 4].push(it)); return g; };
     return [
-      inst(cyl16, m.canLab, B.can), inst(box, m.boxLab, B.box), inst(sph12, m.burlap, B.sack, true), inst(box, m.crate, B.crate, true),
+      ...split4(B.can).map((g, i) => inst(cyl16, m.canLab[i], g)),
+      ...split4(B.box).map((g, i) => inst(box, m.boxLab[i], g)),
+      inst(sph12, m.burlap, B.sack, true), inst(box, m.crate, B.crate, true),
       inst(cyl16, m.plain, B.jarB), inst(cyl16, m.plain, B.jarL), inst(cyl16, m.plain, B.botB), inst(cyl16, m.plain, B.botN), inst(sph12, m.plain, B.prod), inst(sph12, m.plain, B.loaf), inst(box, m.plain, B.card, true),
     ];
   }, [m]);
@@ -236,17 +250,20 @@ const ShelfUnits: React.FC<{m: Mats}> = ({m}) => (
   <group>
     {RUNS.map((r, ri) => {
       const aisle = !!r.top, uc = r.u0 + r.len / 2, y0 = r.yb - 0.02, H = r.levels * r.pitch, els: React.ReactNode[] = [];
-      for (let l = 0; l <= r.levels; l++) { els.push(<M key={'b' + l} m={m.shelfBoard} p={wpos(r, uc, -0.03, y0 + l * r.pitch)} s={wsz(r, r.len, 0.04, 0.36)} />);
+      for (let l = 0; l <= r.levels; l++) { els.push(<M key={'b' + l} m={m.green} p={wpos(r, uc, -0.03, y0 + l * r.pitch)} s={wsz(r, r.len, 0.04, 0.36)} />);
         if (l < r.levels) els.push(<M key={'l' + l} m={m.trim} p={wpos(r, uc, 0.158, y0 + l * r.pitch + 0.0275)} s={wsz(r, r.len, 0.055, 0.02)} sh={false} />); }
       const n = Math.round(r.len / 1.6);
-      for (let i = 0; i <= n; i++) els.push(<M key={'u' + i} m={m.woodD} p={wpos(r, r.u0 + (r.len * i) / n, 0.18, y0 + H / 2 + 0.03)} s={wsz(r, 0.05, H + 0.1, 0.05)} />);
+      for (let i = 0; i <= n; i++) els.push(<M key={'u' + i} m={m.greenD} p={wpos(r, r.u0 + (r.len * i) / n, 0.18, y0 + H / 2 + 0.03)} s={wsz(r, 0.05, H + 0.1, 0.05)} />);
       if (aisle) {
-        els.push(<M key="slab" m={m.shelf} p={[r.base * (1.5 / 1.3), 1.0, -7.1]} s={[0.12, 2.0, 9.8]} />);
+        // v3: rak DICAT HIJAU (logam dicat, bukan kayu polos) + panel belakang
+        // krem — rak kayu + produk kotak dulu terbaca "perpustakaan kayu",
+        // bukan supermarket. Hijau/krem = palet toko kit (plang GROCERY hijau)
+        els.push(<M key="slab" m={m.cream} p={[r.base * (1.5 / 1.3), 1.0, -7.1]} s={[0.12, 2.0, 9.8]} />);
         els.push(<M key="cor" m={m.trim} p={wpos(r, uc, 0.03, y0 + H + 0.08)} s={wsz(r, r.len + 0.05, 0.1, 0.46)} />);
-        els.push(<M key="cor2" m={m.woodD} p={wpos(r, uc, 0.255, y0 + H + 0.06)} s={wsz(r, r.len + 0.05, 0.06, 0.03)} sh={false} />);
+        els.push(<M key="cor2" m={m.greenD} p={wpos(r, uc, 0.255, y0 + H + 0.06)} s={wsz(r, r.len + 0.05, 0.06, 0.03)} sh={false} />);
         [0, 1, 2, 3].forEach((i) => els.push(<M key={'ad' + i} m={m.ad[(i + ri * 2 + 1) % 6]} p={wpos(r, -11.0 + i * 2.5, 0.12, y0 + H + 0.35)} s={wsz(r, 0.95, 0.36, 0.035)} />));
-        els.push(<M key="endcap" m={m.woodD} p={wpos(r, r.u0 + r.len + 0.03, -0.03, y0 + H / 2 + 0.03)} s={wsz(r, 0.05, H + 0.1, 0.4)} />);
-      } else els.push(<M key="panel" m={m.shelf} p={wpos(r, uc, -0.2, y0 + H / 2 + 0.03)} s={wsz(r, r.len, H + 0.1, 0.03)} />);
+        els.push(<M key="endcap" m={m.greenD} p={wpos(r, r.u0 + r.len + 0.03, -0.03, y0 + H / 2 + 0.03)} s={wsz(r, 0.05, H + 0.1, 0.4)} />);
+      } else els.push(<M key="panel" m={m.cream} p={wpos(r, uc, -0.2, y0 + H / 2 + 0.03)} s={wsz(r, r.len, H + 0.1, 0.03)} />);
       return <group key={ri}>{els}</group>;
     })}
   </group>
@@ -303,7 +320,11 @@ const Set: React.FC<{m: Mats; f: number}> = ({m, f}) => {
       {/* ---- front wall interior: daylight windows + glazed door ---- */}
       <Win m={m} p={[-2.4, 1.5, 3.94]} ry={Math.PI} w={2.0} h={1.5} gx={3} gy={2} curtain /><Win m={m} p={[2.4, 1.5, 3.94]} ry={Math.PI} w={2.0} h={1.5} gx={3} gy={2} curtain />
       
-      <M m={m.doormat} p={[0, 0.012, 3.35]} s={[1.5, 0.024, 0.8]} sh={false} />
+      {/* v3: keset diputar 180° (rotasi Y) — teks WELCOME dulu terbaca
+          benar dari jalan tapi TERBALIK ("EMOCLEW") dari kamera dalam toko;
+          kini terbaca benar dari dalam (kamera tokoh/penjelasan). Dari jalan
+          ia hanya terlihat kecil di ambang pintu. */}
+      <M m={m.doormat} p={[0, 0.012, 3.35]} s={[1.5, 0.024, 0.8]} sh={false} /> {/* v3.2: pola simetris, rotasi 180° tidak lagi perlu */}
       
       {/* pickle barrel + produce crates by the entrance */}
       <group position={[3.6, 0, 3.55]}><M m={m.barrel} g={cyl16} p={[0, 0.3, 0]} s={[0.56, 0.6, 0.56]} /><Tb a={[-0.28, 0.12, 0]} b={[0.28, 0.12, 0]} r={0.0001} m={m.iron} />
