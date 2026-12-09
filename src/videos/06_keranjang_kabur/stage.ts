@@ -175,9 +175,11 @@ export function stage(f: number): Stage {
     P.push({
       who: 'goldman',
       p: [0, 0, 3.3],
+      // v3: 'present' (lengan terentang) dipakai hook — di sini ia MELAMBAI
+      // menyambut di pintu, lalu MENUNJUK deret keranjang saat "berbaris"
       ...seq(lf, [
-        [0, 'present', 'happy'],
-        [W('tokoh', 'berbaris'), 'wave', 'happy'],
+        [0, 'wave', 'happy'],
+        [W('tokoh', 'berbaris'), 'point', 'happy'],
       ]),
       gaze: 'cam',
     });
@@ -208,12 +210,14 @@ export function stage(f: number): Stage {
   } else if (shot === 'korban2') {
     const cart = cartPose(CART_PATHS.korban2, lf);
     carts.push(cart);
-    // kid pushes (lf 0..20), steps aside (lf 20..40) so the rolling cart
-    // does not pass through him, chases to the rack (lf 50..140), shoves the
-    // cart again from the side (lf 150..165), watches it roll back
+    // v3: kid TIDAK lagi mengejar sampai ke rak dengan punggung ke kamera
+    // se-beat penuh. Ia mendorong (lf 0..20), menghindar (20..40), mengejar
+    // PENDEK ke rak (50..95, berhenti di z -10, 1,9 m dari keranjang), lalu
+    // BERHENTI dan menghadap kamera (lf 95..185: diam -> view 'front',
+    // wajah terlihat) — lookSide terkejut, lalu shrug bingung saat "kabur"
+    // (lf 110). Back-shot hanya transisi kejar, bukan satu beat penuh.
     const pushing1 = lf < 20;
-    const shoving = lf >= 150 && lf < 165;
-    const chasing = lf >= 50 && lf < 140;
+    const chasing = lf >= 50 && lf < 95;
     const kp: V3 = pushing1
       ? walkP(0, -7.9, -7.1, 0, 20, lf)
       : lf < 40
@@ -221,21 +225,17 @@ export function stage(f: number): Stage {
         : lf < 50
           ? [0.8, 0, -7.1]
           : chasing
-            ? walkP2(0.8, -7.1, 0.8, -11.7, 50, 140, lf)
-            : [0.8, 0, -11.7];
+            ? walkP2(0.8, -7.1, 0.8, -10.0, 50, 95, lf)
+            : [0.8, 0, -10.0];
     P.push({
       who: 'kid',
       p: kp,
-      ...(pushing1
+      ...(pushing1 || chasing
         ? seq(lf, [[0, 'walk', 'determined']])
-        : chasing
-          ? seq(lf, [[0, 'walk', 'determined']])
-          : shoving
-            ? seq(lf, [[0, 'push', 'determined']])
-            : seq(lf, [
-                [0, 'lookSide', 'surprised'],
-                [W('korban2', 'kabur'), 'shrug', 'confused'],
-              ])),
+        : seq(lf, [
+            [0, 'lookSide', 'surprised'],
+            [W('korban2', 'kabur'), 'shrug', 'confused'],
+          ])),
       gaze: [0, 0.6, cart.p[2]],
       hold: pushing1 ? {p: [cart.p[0], 0, cart.p[2]], ry: cart.ry ?? 0, id: 0} : undefined,
     });
@@ -284,8 +284,10 @@ export function stage(f: number): Stage {
       {
         who: 'goldman',
         p: [0, 0, 0.2],
+        // v3: 'present' pertama diganti 'talk' (ia sedang MENJELASKAN);
+        // 'present' hanya tersisa di payoff "Keranjangnya" (lengan terbuka)
         ...seq(lf, [
-          [0, 'present', 'happy'],
+          [0, 'talk', 'happy'],
           [W('penjelasan', 'roda'), 'point', 'happy'],
           [W('penjelasan', 'Keranjangnya'), 'present', 'proud'],
         ]),
@@ -322,9 +324,12 @@ export function stage(f: number): Stage {
       {
         who: 'goldman',
         p: lf < turnAt ? walkP(0.75, 3.2, 6.5, 0, 189, lf) : gStop,
+        // v3: setelah berhenti ia tidak lagi 'wink' — ia BERDIRI BANGGA
+        // (tangan di pinggang, dada membusung) menonton keranjangnya kabur;
+        // 'present' (lengan terentang) hanya di hook, 'wave'/'point' di tokoh
         ...(lf < turnAt
           ? seq(lf, [[0, 'walk', 'happy']])
-          : seq(lf, [[0, 'wink', 'happy']])),
+          : seq(lf, [[0, 'proud', 'happy']])),
         gaze: lf < turnAt ? [0, 0.6, cart.p[2]] : 'cam',
       },
       {
